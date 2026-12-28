@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Surfllar · Camino al contenedor</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="1280" height="720" aria-label="Juego Surfllar"></canvas>
+
+    <div id="hud">
+      <div class="hud-pill hud-lives" id="lives"></div>
+      <div class="hud-pill hud-collect"><span class="collect-ico">★</span><span id="collect">0/0</span></div>
+      <div class="hud-pill hud-timer"><span class="hud-label">Tiempo</span><span id="timer">0:00.0</span></div>
+      <div class="hud-progress">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+          <div class="progress-marker" id="progress-marker"></div>
+        </div>
+        <span class="progress-goal">SURFLLAR</span>
+      </div>
+      <button id="btn-mute" class="hud-pill hud-mute" type="button" aria-label="Silenciar sonido" title="Sonido (M)">🔊</button>
+    </div>
+
+    <div id="hint">
+      Muévete con <kbd>WASD</kbd> o <kbd>← ↑ ↓ →</kbd> · <kbd>Mayús</kbd> despacio · <kbd>P</kbd> pausa
+    </div>
+
+    <div id="zone-banner" class="zone-banner" aria-live="polite"></div>
+
+    <div id="joystick" class="hidden" aria-hidden="true">
+      <div class="joystick-ring"></div>
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+
+    <div id="overlay">
+      <section class="screen" id="screen-start">
+        <div class="card">
+          <p class="eyebrow">Un paseo por la playa</p>
+          <h1 class="logo">SURFLLAR</h1>
+          <p class="lead">
+            Eres un surfista con tu tabla y tienes que llegar desde la orilla hasta el
+            <strong>contenedor SURFLLAR</strong>, donde te espera tu monitor de surf… sin llevarte por delante a nadie
+            y sin que te pille el surfista local.
+          </p>
+          <ul class="legend">
+            <li><span class="ico">🚶</span><span>Bañistas que caminan hacia el agua</span></li>
+            <li><span class="ico">🏓</span><span>Parejas jugando a las palas (¡ojo con la pelota!)</span></li>
+            <li><span class="ico">🛌</span><span>Personas tumbadas al sol</span></li>
+            <li><span class="ico">🐕</span><span>Perros corriendo, castillos y cangrejos</span></li>
+            <li><span class="ico">⭐</span><span>Estrellas doradas: recógelas por el camino</span></li>
+            <li class="wide"><span class="ico">❤️</span><span>3 vidas: cada golpe te quita una</span></li>
+          </ul>
+          <p class="records hidden" id="records"></p>
+          <p class="controls-line">
+            Muévete con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
+            · <kbd>Mayús</kbd> despacio · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido<br>
+            Con el ratón, arrastra sobre la playa · en táctil, joystick donde toques
+          </p>
+          <button class="btn" id="btn-start" type="button">¡A caminar! ▶</button>
+          <p class="tiny-note">Pulsa <kbd>Enter</kbd> o <kbd>Espacio</kbd> para empezar</p>
+        </div>
+      </section>
+
+      <section class="screen hidden" id="screen-pause">
+        <div class="card">
+          <p class="eyebrow">Tómate un respiro</p>
+          <h2>Pausa</h2>
+          <p class="lead">La playa sigue ahí cuando quieras.</p>
+          <button class="btn" id="btn-resume" type="button">Seguir jugando</button>
+          <p class="tiny-note">Pulsa <kbd>P</kbd> o <kbd>Esc</kbd> para continuar</p>
+        </div>
+      </section>
+
+      <section class="screen hidden" id="screen-win">
+        <div class="card">
+          <p class="eyebrow">¡Lo has conseguido!</p>
+          <h2>¡Llegaste a SURFLLAR!</h2>
+          <p class="welcome-line">Tu monitor de surf te da la bienvenida</p>
+          <div class="stars" id="win-stars"></div>
+          <div class="stats">
+            <div class="stat"><span class="stat-label">Tiempo</span><span class="stat-value" id="win-time">0:00.0</span></div>
+            <div class="stat"><span class="stat-label">Golpes</span><span class="stat-value" id="win-hits">0 golpes</span></div>
+            <div class="stat"><span class="stat-label">Estrellas</span><span class="stat-value" id="win-collect">0/0</span></div>
+          </div>
+          <p class="result-msg" id="win-msg"></p>
+          <p class="record-line hidden" id="win-record"></p>
+          <button class="btn" id="btn-win-again" type="button">Otro recorrido</button>
+          <p class="tiny-note">Pulsa <kbd>Enter</kbd> para volver a jugar</p>
+        </div>
+      </section>
+
+      <section class="screen hidden" id="screen-lose">
+        <div class="card">
+          <p class="eyebrow">Fin del paseo</p>
+          <h2>¡Menudo revolcón!</h2>
+          <div class="stats">
+            <div class="stat"><span class="stat-label">Camino recorrido</span><span class="stat-value" id="lose-progress">0%</span></div>
+          </div>
+          <p class="result-msg" id="lose-msg"></p>
+          <div class="btn-row">
+            <button class="btn" id="btn-retry" type="button">Reintentar</button>
+            <button class="btn secondary" id="btn-new" type="button">Nuevo recorrido</button>
+          </div>
+          <p class="tiny-note"><kbd>Enter</kbd> reintenta el mismo recorrido</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/level.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
