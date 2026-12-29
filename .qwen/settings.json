@@ -4,7 +4,8 @@
       "Bash(dir *)",
       "Bash(node *)",
       "Bash(\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" *)",
-      "Bash(findstr *)"
+      "Bash(findstr *)",
+      "Bash(rmdir *)"
     ]
   },
   "$version": 4

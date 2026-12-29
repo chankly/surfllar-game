@@ -17,12 +17,30 @@
   const AUDIO = S.audio;
   const TAU = Math.PI * 2;
 
-  const DPR = Math.min(global.devicePixelRatio || 1, 2);
+  const MAX_DPR = 2;
   const canvas = document.getElementById('game');
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
   const ctx = canvas.getContext('2d');
   const stage = document.getElementById('stage');
+  const root = document.documentElement;
+  const coarseQuery = global.matchMedia ? global.matchMedia('(pointer: coarse)') : null;
+  let renderSX = 1;
+  let renderSY = 1;
+
+  function isCoarsePointer() {
+    return !!(coarseQuery && coarseQuery.matches);
+  }
+
+  function setCanvasResolution(cssWidth) {
+    const dpr = Math.min(global.devicePixelRatio || 1, MAX_DPR);
+    const targetW = Math.max(320, Math.min(Math.round(W * MAX_DPR), Math.round(cssWidth * dpr)));
+    const targetH = Math.max(180, Math.round(targetW * H / W));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    renderSX = canvas.width / W;
+    renderSY = canvas.height / H;
+  }
 
   const el = {
     lives: document.getElementById('lives'),
@@ -50,6 +68,7 @@
     winRecord: document.getElementById('win-record'),
     joystick: document.getElementById('joystick'),
     joyKnob: document.getElementById('joystick-knob'),
+    btnPause: document.getElementById('btn-pause'),
   };
 
   function loadRecords() {
@@ -164,6 +183,7 @@
     for (const key in el.screens) {
       el.screens[key].classList.toggle('hidden', key !== name);
     }
+    root.classList.toggle('is-playing', name === null);
   }
 
   function updateMuteUi() {
@@ -389,6 +409,16 @@
     };
   }
 
+  function stagePos(ev) {
+    const r = stage.getBoundingClientRect();
+    const sw = stage.clientWidth || r.width;
+    const sh = stage.clientHeight || r.height;
+    return {
+      x: (ev.clientX - r.left) * (sw / r.width),
+      y: (ev.clientY - r.top) * (sh / r.height),
+    };
+  }
+
   global.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright' || k === ' ') {
@@ -426,15 +456,16 @@
     resetInput();
   });
 
-  canvas.addEventListener('pointerdown', (e) => {
+  stage.addEventListener('pointerdown', (e) => {
     if (game.mode !== 'playing') return;
+    if (e.target && e.target.closest && e.target.closest('button')) return;
     AUDIO.unlock();
     if (pointer.down) return;
-    const p = canvasPos(e);
     pointer.down = true;
     pointer.id = e.pointerId;
     if (e.pointerType === 'touch') {
-      // Joystick tactil flotante: aparece donde se apoya el dedo
+      // Joystick tactil flotante: aparece donde se apoya el dedo (px CSS del escenario)
+      const p = stagePos(e);
       pointer.mode = 'joystick';
       pointer.ox = p.x;
       pointer.oy = p.y;
@@ -442,18 +473,19 @@
       pointer.jy = 0;
       showJoystick(p.x, p.y);
     } else {
+      const p = canvasPos(e);
       pointer.mode = 'drag';
       pointer.x = p.x;
       pointer.y = p.y;
     }
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintetico */ }
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintetico */ }
   });
 
-  canvas.addEventListener('pointermove', (e) => {
+  stage.addEventListener('pointermove', (e) => {
     if (!pointer.down) return;
     if (pointer.id !== null && e.pointerId !== pointer.id) return;
-    const p = canvasPos(e);
     if (pointer.mode === 'joystick') {
+      const p = stagePos(e);
       const rawDx = p.x - pointer.ox;
       const rawDy = p.y - pointer.oy;
       const rawDist = Math.hypot(rawDx, rawDy);
@@ -468,6 +500,7 @@
         pointer.jy = 0;
       }
     } else {
+      const p = canvasPos(e);
       pointer.x = p.x;
       pointer.y = p.y;
     }
@@ -483,8 +516,8 @@
     pointer.jx = 0;
     pointer.jy = 0;
   };
-  canvas.addEventListener('pointerup', endPointer);
-  canvas.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
 
   // ------------------------------------------------------------ actualizacion
 
@@ -699,7 +732,7 @@
       if (d.x < game.camX - 90) game.dogs.splice(i, 1);
     }
 
-    // --- surfista local que persigue al jugador desde la mitad del recorrido
+    // --- surfista local que persigue al jugador desde un tercio del recorrido
     if (playing && !game.local && routeProgress(s.x) >= CFG.LOCAL_TRIGGER_P) {
       spawnLocal();
     }
@@ -865,7 +898,7 @@
   // ------------------------------------------------------------ render
 
   function render() {
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.setTransform(renderSX, 0, 0, renderSY, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     let shx = 0;
@@ -1066,10 +1099,46 @@
   }
 
   function resize() {
-    const sc = Math.min(global.innerWidth / W, global.innerHeight / H);
-    stage.style.transform = 'translate(-50%, -50%) scale(' + sc + ')';
+    const vw = global.innerWidth || W;
+    const vh = global.innerHeight || H;
+    const coarse = isCoarsePointer();
+    const mobileLayout = coarse || vw <= 900 || vh <= 560;
+    const portrait = vh > vw;
+    root.classList.toggle('touch-device', coarse);
+    root.classList.toggle('layout-mobile', mobileLayout);
+    root.classList.toggle('is-portrait', coarse && portrait);
+
+    if (mobileLayout) {
+      stage.style.transform = '';
+      const sw = stage.clientWidth || vw;
+      const sh = stage.clientHeight || vh;
+      const cw = Math.min(sw, sh * W / H);
+      const ch = cw * H / W;
+      canvas.style.width = cw.toFixed(2) + 'px';
+      canvas.style.height = ch.toFixed(2) + 'px';
+      canvas.style.left = ((sw - cw) / 2).toFixed(2) + 'px';
+      canvas.style.top = ((sh - ch) / 2).toFixed(2) + 'px';
+      setCanvasResolution(cw);
+    } else {
+      const sc = Math.min(vw / W, vh / H);
+      stage.style.transform = 'translate(-50%, -50%) scale(' + sc + ')';
+      canvas.style.width = '';
+      canvas.style.height = '';
+      canvas.style.left = '';
+      canvas.style.top = '';
+      setCanvasResolution(W);
+    }
+
+    if (coarse && portrait && game.mode === 'playing') pauseGame();
   }
   global.addEventListener('resize', resize);
+  global.addEventListener('orientationchange', () => {
+    setTimeout(resize, 120);
+    setTimeout(resize, 350);
+  });
+  if (global.visualViewport) global.visualViewport.addEventListener('resize', resize);
+  if (coarseQuery && coarseQuery.addEventListener) coarseQuery.addEventListener('change', resize);
+  else if (coarseQuery && coarseQuery.addListener) coarseQuery.addListener(resize);
   resize();
 
   function onButton(id, fn) {
@@ -1094,6 +1163,16 @@
     updateMuteUi();
     if (!m) AUDIO.play('click');
   });
+
+  if (el.btnPause) {
+    el.btnPause.addEventListener('click', (e) => {
+      if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur();
+      AUDIO.unlock();
+      if (game.mode !== 'playing') return;
+      AUDIO.play('click');
+      pauseGame();
+    });
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && game.mode === 'playing') pauseGame();

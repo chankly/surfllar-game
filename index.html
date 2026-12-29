@@ -2,7 +2,11 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#073a57">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Surfllar · Camino al contenedor</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -21,11 +25,13 @@
         </div>
         <span class="progress-goal">SURFLLAR</span>
       </div>
+      <button id="btn-pause" class="hud-pill hud-pause" type="button" aria-label="Pausar partida" title="Pausa (P)">⏸</button>
       <button id="btn-mute" class="hud-pill hud-mute" type="button" aria-label="Silenciar sonido" title="Sonido (M)">🔊</button>
     </div>
 
     <div id="hint">
-      Muévete con <kbd>WASD</kbd> o <kbd>← ↑ ↓ →</kbd> · <kbd>Mayús</kbd> despacio · <kbd>P</kbd> pausa
+      <span class="desktop-only">Muévete con <kbd>WASD</kbd> o <kbd>← ↑ ↓ →</kbd> · <kbd>Mayús</kbd> despacio · <kbd>P</kbd> pausa</span>
+      <span class="touch-only">Toca y arrastra donde quieras para moverte · ⏸ pausa</span>
     </div>
 
     <div id="zone-banner" class="zone-banner" aria-live="polite"></div>
@@ -55,12 +61,21 @@
           </ul>
           <p class="records hidden" id="records"></p>
           <p class="controls-line">
-            Muévete con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
-            · <kbd>Mayús</kbd> despacio · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido<br>
-            Con el ratón, arrastra sobre la playa · en táctil, joystick donde toques
+            <span class="desktop-only">
+              Muévete con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
+              · <kbd>Mayús</kbd> despacio · <kbd>P</kbd> pausa · <kbd>M</kbd> sonido<br>
+              Con el ratón, arrastra sobre la playa · en táctil, joystick donde toques
+            </span>
+            <span class="touch-only">
+              Toca y arrastra el dedo donde quieras para moverte con el joystick:<br>
+              inclínalo con suavidad para ir más despacio · ⏸ pausa y 🔊 sonido en el HUD
+            </span>
           </p>
           <button class="btn" id="btn-start" type="button">¡A caminar! ▶</button>
-          <p class="tiny-note">Pulsa <kbd>Enter</kbd> o <kbd>Espacio</kbd> para empezar</p>
+          <p class="tiny-note">
+            <span class="desktop-only">Pulsa <kbd>Enter</kbd> o <kbd>Espacio</kbd> para empezar</span>
+            <span class="touch-only">Toca «¡A caminar!» para empezar</span>
+          </p>
         </div>
       </section>
 
@@ -70,7 +85,10 @@
           <h2>Pausa</h2>
           <p class="lead">La playa sigue ahí cuando quieras.</p>
           <button class="btn" id="btn-resume" type="button">Seguir jugando</button>
-          <p class="tiny-note">Pulsa <kbd>P</kbd> o <kbd>Esc</kbd> para continuar</p>
+          <p class="tiny-note">
+            <span class="desktop-only">Pulsa <kbd>P</kbd> o <kbd>Esc</kbd> para continuar</span>
+            <span class="touch-only">Toca «Seguir jugando» para continuar</span>
+          </p>
         </div>
       </section>
 
@@ -88,7 +106,10 @@
           <p class="result-msg" id="win-msg"></p>
           <p class="record-line hidden" id="win-record"></p>
           <button class="btn" id="btn-win-again" type="button">Otro recorrido</button>
-          <p class="tiny-note">Pulsa <kbd>Enter</kbd> para volver a jugar</p>
+          <p class="tiny-note">
+            <span class="desktop-only">Pulsa <kbd>Enter</kbd> para volver a jugar</span>
+            <span class="touch-only">Toca «Otro recorrido» para volver a jugar</span>
+          </p>
         </div>
       </section>
 
@@ -104,9 +125,18 @@
             <button class="btn" id="btn-retry" type="button">Reintentar</button>
             <button class="btn secondary" id="btn-new" type="button">Nuevo recorrido</button>
           </div>
-          <p class="tiny-note"><kbd>Enter</kbd> reintenta el mismo recorrido</p>
+          <p class="tiny-note">
+            <span class="desktop-only"><kbd>Enter</kbd> reintenta el mismo recorrido</span>
+            <span class="touch-only">Toca «Reintentar» para repetir este mismo recorrido</span>
+          </p>
         </div>
       </section>
+    </div>
+
+    <div id="rotate-hint" role="status">
+      <div class="rotate-phone" aria-hidden="true">📱</div>
+      <p class="rotate-title">Gira el móvil</p>
+      <p class="rotate-text">Surfllar se juega en horizontal. Coloca el dispositivo de lado para seguir.</p>
     </div>
   </div>
 
