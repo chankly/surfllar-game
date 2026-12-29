@@ -11,8 +11,6 @@
   const LOCAL_BASE_SPEED = 245;
   const LOCAL_RAMP_SPEED = 23;
   const SLOW_FACTOR = 0.5;
-  const JOY_RADIUS = 48;
-  const JOY_DEADZONE = 6;
   const STORE_KEY = 'surfllar.records.v1';
   const AUDIO = S.audio;
   const TAU = Math.PI * 2;
@@ -66,8 +64,6 @@
     records: document.getElementById('records'),
     winCollect: document.getElementById('win-collect'),
     winRecord: document.getElementById('win-record'),
-    joystick: document.getElementById('joystick'),
-    joyKnob: document.getElementById('joystick-knob'),
     btnPause: document.getElementById('btn-pause'),
   };
 
@@ -124,7 +120,7 @@
   };
 
   const keys = new Set();
-  const pointer = { down: false, x: 0, y: 0, mode: null, id: null, ox: 0, oy: 0, jx: 0, jy: 0 };
+  const pointer = { down: false, x: 0, y: 0, mode: null, id: null, tx: 0, ty: 0 };
 
   function randomSeed() {
     return (Math.random() * 0x7fffffff) | 0;
@@ -246,22 +242,6 @@
     game.bannerTimer = 0;
   }
 
-  function showJoystick(x, y) {
-    el.joystick.style.left = x + 'px';
-    el.joystick.style.top = y + 'px';
-    el.joyKnob.style.transform = 'translate(0px, 0px)';
-    el.joystick.classList.remove('hidden');
-  }
-
-  function moveJoystickKnob(dx, dy) {
-    el.joyKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-  }
-
-  function hideJoystick() {
-    el.joystick.classList.add('hidden');
-    el.joyKnob.style.transform = 'translate(0px, 0px)';
-  }
-
   // ------------------------------------------------------------ ciclo de partida
 
   function newRun(seed) {
@@ -303,9 +283,6 @@
     pointer.down = false;
     pointer.mode = null;
     pointer.id = null;
-    pointer.jx = 0;
-    pointer.jy = 0;
-    hideJoystick();
   }
 
   function startNewRun() {
@@ -409,13 +386,11 @@
     };
   }
 
-  function stagePos(ev) {
-    const r = stage.getBoundingClientRect();
-    const sw = stage.clientWidth || r.width;
-    const sh = stage.clientHeight || r.height;
+  function touchTarget(ev) {
+    const p = canvasPos(ev);
     return {
-      x: (ev.clientX - r.left) * (sw / r.width),
-      y: (ev.clientY - r.top) * (sh / r.height),
+      x: clamp(clamp(p.x, 0, W) + game.camX, 56, CFG.GOAL_X + 40),
+      y: clamp(clamp(p.y, 0, H), CFG.PLAY_TOP, CFG.PLAY_BOTTOM),
     };
   }
 
@@ -464,14 +439,11 @@
     pointer.down = true;
     pointer.id = e.pointerId;
     if (e.pointerType === 'touch') {
-      // Joystick tactil flotante: aparece donde se apoya el dedo (px CSS del escenario)
-      const p = stagePos(e);
-      pointer.mode = 'joystick';
-      pointer.ox = p.x;
-      pointer.oy = p.y;
-      pointer.jx = 0;
-      pointer.jy = 0;
-      showJoystick(p.x, p.y);
+      // Tocar la playa fija el destino en el mundo; el surfista camina hacia el punto tocado.
+      const p = touchTarget(e);
+      pointer.mode = 'touch';
+      pointer.tx = p.x;
+      pointer.ty = p.y;
     } else {
       const p = canvasPos(e);
       pointer.mode = 'drag';
@@ -484,22 +456,11 @@
   stage.addEventListener('pointermove', (e) => {
     if (!pointer.down) return;
     if (pointer.id !== null && e.pointerId !== pointer.id) return;
-    if (pointer.mode === 'joystick') {
-      const p = stagePos(e);
-      const rawDx = p.x - pointer.ox;
-      const rawDy = p.y - pointer.oy;
-      const rawDist = Math.hypot(rawDx, rawDy);
-      const k = rawDist > JOY_RADIUS ? JOY_RADIUS / rawDist : 1;
-      moveJoystickKnob(rawDx * k, rawDy * k);
-      const mag = clamp((rawDist - JOY_DEADZONE) / (JOY_RADIUS - JOY_DEADZONE), 0, 1);
-      if (rawDist > 0.001 && mag > 0) {
-        pointer.jx = (rawDx / rawDist) * mag;
-        pointer.jy = (rawDy / rawDist) * mag;
-      } else {
-        pointer.jx = 0;
-        pointer.jy = 0;
-      }
-    } else {
+    if (pointer.mode === 'touch') {
+      const p = touchTarget(e);
+      pointer.tx = p.x;
+      pointer.ty = p.y;
+    } else if (pointer.mode === 'drag') {
       const p = canvasPos(e);
       pointer.x = p.x;
       pointer.y = p.y;
@@ -509,12 +470,9 @@
   const endPointer = (e) => {
     if (!pointer.down) return;
     if (pointer.id !== null && e && e.pointerId !== undefined && e.pointerId !== pointer.id) return;
-    if (pointer.mode === 'joystick') hideJoystick();
     pointer.down = false;
-    pointer.mode = null;
     pointer.id = null;
-    pointer.jx = 0;
-    pointer.jy = 0;
+    if (pointer.mode !== 'touch') pointer.mode = null;
   };
   stage.addEventListener('pointerup', endPointer);
   stage.addEventListener('pointercancel', endPointer);
@@ -620,10 +578,16 @@
         const l = Math.hypot(ix, iy);
         ix /= l;
         iy /= l;
-      } else if (pointer.mode === 'joystick') {
-        ix = pointer.jx;
-        iy = pointer.jy;
-      } else if (pointer.down) {
+      } else if (pointer.mode === 'touch') {
+        const dx = pointer.tx - s.x;
+        const dy = pointer.ty - s.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 16) {
+          const mag = Math.min(1, dist / 70);
+          ix = (dx / dist) * mag;
+          iy = (dy / dist) * mag;
+        }
+      } else if (pointer.mode === 'drag') {
         const dx = pointer.x + game.camX - s.x;
         const dy = pointer.y - s.y;
         const dist = Math.hypot(dx, dy);
@@ -920,6 +884,26 @@
 
     ctx.save();
     ctx.translate(-camX, 0);
+
+    if (pointer.mode === 'touch' && !game.finish) {
+      const mdx = pointer.tx - game.surfer.x;
+      const mdy = pointer.ty - game.surfer.y;
+      if (Math.hypot(mdx, mdy) > 16) {
+        const pulse = 1 + Math.sin(t * 6) * 0.12;
+        ctx.save();
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = '#fffdf6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(pointer.tx, pointer.ty, 16 * pulse, 9 * pulse, 0, 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,95,74,0.9)';
+        ctx.beginPath();
+        ctx.arc(pointer.tx, pointer.ty, 4, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     for (const fp of game.footprints) {
       if (fp.x < x0 || fp.x > x1) continue;

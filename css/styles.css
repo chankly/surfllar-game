@@ -636,38 +636,6 @@ kbd {
   100% { opacity: 0; transform: translate(-50%, -8px) scale(1); }
 }
 
-#joystick {
-  position: absolute;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-#joystick .joystick-ring {
-  position: absolute;
-  left: -75px;
-  top: -75px;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(6, 40, 60, 0.16) 0%, rgba(6, 40, 60, 0.34) 100%);
-  border: 3px solid rgba(255, 255, 255, 0.62);
-  box-shadow: 0 8px 22px rgba(0, 20, 35, 0.25), inset 0 0 0 10px rgba(255, 255, 255, 0.08);
-}
-
-#joystick .joystick-knob {
-  position: absolute;
-  left: -28px;
-  top: -28px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffb199, #ff5f4a 70%);
-  border: 3px solid #ffffff;
-  box-shadow: 0 5px 12px rgba(0, 30, 50, 0.35);
-  will-change: transform;
-}
-
 /* ------------------------------------------------------------------ segun dispositivo */
 
 .touch-only {

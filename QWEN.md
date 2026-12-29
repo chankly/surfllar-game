@@ -12,18 +12,18 @@ van y vienen y perros que cruzan corriendo la playa. A un tercio del recorrido a
 recoger **estrellas de mar doradas**. Junto al contenedor le espera un **monitor de surf** (rastas
 largas, barba y gafas de sol) que lo recibe con un bocadillo de bienvenida. Tiene 3 vidas; cada
 golpe quita una y da 1,8 s de invulnerabilidad. El recorrido se divide en tres zonas temáticas,
-tiene sonido procedural, récords guardados en el navegador y controles táctiles con joystick. El
-diseño se adapta al dispositivo: en escritorio conserva el escenario 16:9 centrado y en móvil o
-ventanas pequeñas pasa a pantalla completa con HUD y tarjetas táctiles, botón de pausa, joystick a
-tamaño real y un aviso para girar el móvil si se juega en vertical.
+tiene sonido procedural, récords guardados en el navegador y control táctil tocando el punto al que
+caminar. El diseño se adapta al dispositivo: en escritorio conserva el escenario 16:9 centrado y en
+móvil o ventanas pequeñas pasa a pantalla completa con HUD y tarjetas táctiles, botón de pausa y un
+aviso para girar el móvil si se juega en vertical.
 
 ## 2. Ejecución y restricciones técnicas
 
 - Punto de entrada: `index.html`. Se abre directamente con doble clic (`file://`) o con cualquier
   servidor de estáticos.
 - **Sin build, sin npm, sin dependencias externas, sin recursos remotos** (fuentes, imágenes, CDNs,
-  ficheros de audio). Todo el arte es procedural con Canvas 2D y el sonido con WebAudio; los textos,
-  el HUD y el joystick son DOM/CSS.
+  ficheros de audio). Todo el arte es procedural con Canvas 2D y el sonido con WebAudio; los textos
+  y el HUD son DOM/CSS.
 - Scripts clásicos en IIFE con `'use strict'` que cuelgan de un único namespace global `Surfllar`
   (`Surfllar.utils`, `Surfllar.audio`, `Surfllar.CONFIG`, `Surfllar.sprites`, etc.). **No usar ES
   modules**: romperían la apertura por `file://`.
@@ -39,13 +39,13 @@ tamaño real y un aviso para girar el móvil si se juega en vertical.
 
 | Fichero | Responsabilidad |
 | --- | --- |
-| `index.html` | Escenario `#stage`, canvas `#game` (1280×720), HUD (corazones, contador de estrellas, tiempo, barra de progreso con marcas de zona, botón de pausa `#btn-pause`, botón de silencio `#btn-mute`), pista `#hint` (texto de escritorio y de táctil), banner `#zone-banner`, joystick `#joystick`, overlay con las 4 pantallas (inicio, pausa, victoria, derrota), aviso `#rotate-hint` para girar el móvil en vertical y carga de scripts. `#hint`, `#zone-banner` y `#joystick` van antes que `#overlay` para quedar debajo de las pantallas; `#rotate-hint` va después y tapa todo. Los textos de controles/notas usan pares `.desktop-only` / `.touch-only`. |
-| `css/styles.css` | Fondo océano, escalado de `#stage` (escritorio) y modo adaptable `.layout-mobile` / `.touch-device` (pantalla completa, HUD compacto, tarjetas táctiles con scroll, rejilla de inicio en horizontal de móvil), HUD (píldoras, corazones, contador de estrellas, botones de pausa y mute, barra de progreso y marcas `.progress-zone`), `#hint`, banner de zona animado (y variante `.danger` roja), joystick táctil, pantallas `#overlay`, tarjetas `.card`, botones, estrellas, estadísticas, `.welcome-line`, `.records`, `.record-line`, `.hidden` global y `#rotate-hint` animado. |
+| `index.html` | Escenario `#stage`, canvas `#game` (1280×720), HUD (corazones, contador de estrellas, tiempo, barra de progreso con marcas de zona, botón de pausa `#btn-pause`, botón de silencio `#btn-mute`), pista `#hint` (texto de escritorio y de táctil), banner `#zone-banner`, overlay con las 4 pantallas (inicio, pausa, victoria, derrota), aviso `#rotate-hint` para girar el móvil en vertical y carga de scripts. `#hint` y `#zone-banner` van antes que `#overlay` para quedar debajo de las pantallas; `#rotate-hint` va después y tapa todo. Los textos de controles/notas usan pares `.desktop-only` / `.touch-only`. |
+| `css/styles.css` | Fondo océano, escalado de `#stage` (escritorio) y modo adaptable `.layout-mobile` / `.touch-device` (pantalla completa, HUD compacto, tarjetas táctiles con scroll, rejilla de inicio en horizontal de móvil), HUD (píldoras, corazones, contador de estrellas, botones de pausa y mute, barra de progreso y marcas `.progress-zone`), `#hint`, banner de zona animado (y variante `.danger` roja), pantallas `#overlay`, tarjetas `.card`, botones, estrellas, estadísticas, `.welcome-line`, `.records`, `.record-line`, `.hidden` global y `#rotate-hint` animado. |
 | `js/utils.js` | Utilidades matemáticas y de color: `clamp`, `lerp`, `damp`, `mulberry32`, `circleCircle`, `circleRect`, `roundRectPath`. |
 | `js/audio.js` | Sonido procedural con WebAudio (sin ficheros): clic, paso, recogida, golpe, cambio de zona, ladrido, grito del local, victoria y derrota. Silencio persistido y `AudioContext` creado en el primer gesto. |
 | `js/level.js` | Constantes del mundo (`CONFIG`, incluidos `DOG_RADIUS`, `LOCAL_RADIUS` y `LOCAL_TRIGGER_P`), zonas (`ZONES`, `zoneAt`), geometría de palas/triple/cangrejos, bloques estáticos (`staticBlocks`), generación procedural (`generateLevel`), coleccionables y comprobación de recorrido (`isSolvable`). |
 | `js/sprites.js` | Todas las funciones de dibujo: fondo con paralaje, decorado, huellas, surfista, bañistas, tumbados, jugadores de palas, pelota, castillo de arena, cangrejo, estrella dorada, perro corriendo, surfista local perseguidor con su bocadillo, contenedor, monitor de surf y bocadillo. |
-| `js/game.js` | Bucle `requestAnimationFrame`, estado de partida, detección de dispositivo y layout adaptable (`layout-mobile`, `touch-device`, `is-portrait`, `is-playing`), escalado/resolución del canvas, entrada (teclado, ratón y joystick táctil sobre `#stage`), botón de pausa, física/colisiones, perros que cruzan corriendo, surfista local perseguidor, recogida de estrellas, zonas, cámara, HUD, pantallas, efectos, récords en `localStorage`, sonido y render con ordenación por profundidad. |
+| `js/game.js` | Bucle `requestAnimationFrame`, estado de partida, detección de dispositivo y layout adaptable (`layout-mobile`, `touch-device`, `is-portrait`, `is-playing`), escalado/resolución del canvas, entrada (teclado, ratón y toque sobre `#stage`), botón de pausa, física/colisiones, perros que cruzan corriendo, surfista local perseguidor, recogida de estrellas, zonas, cámara, HUD, pantallas, efectos, récords en `localStorage`, sonido y render con ordenación por profundidad. |
 
 ## 4. Cómo se juega
 
@@ -94,22 +94,22 @@ tamaño real y un aviso para girar el móvil si se juega en vertical.
   preferencia se guarda en `surfllar.muted.v1`.
 - **Reintentar** tras derrota reutiliza la misma semilla (mismo recorrido). **Nuevo recorrido** y
   **Otro recorrido** (tras victoria) generan semilla aleatoria nueva.
-- **Pausa**: congela la partida y el banner (no el reloj visual `anim`), limpia la entrada y oculta
-  el joystick. Se auto-pausa al ocultarse la pestaña.
+- **Pausa**: congela la partida y el banner (no el reloj visual `anim`) y limpia la entrada,
+  incluido el destino táctil. Se auto-pausa al ocultarse la pestaña.
 
 ### Controles
 
 | Entrada | Acción |
 | --- | --- |
 | `WASD` / flechas | Mover en 8 direcciones (vector normalizado, velocidad 292 px/s) |
-| `Mayús` | Caminar más despacio: multiplica por 0,5 la velocidad objetivo (teclado, ratón y joystick) |
+| `Mayús` | Caminar más despacio: multiplica por 0,5 la velocidad objetivo (teclado, ratón y toque) |
 | Arrastrar con ratón sobre el canvas | El surfista persigue el puntero (zona muerta de 16 px, intensidad progresiva hasta 70 px de distancia); solo en `playing` |
-| Tocar con el dedo (táctil) | Joystick flotante: aparece donde se apoya el dedo (en cualquier punto de `#stage`, incluidas las bandas del lienzo); el knob sigue hasta 48 px CSS de radio, con zona muerta de 6 px y magnitud analógica `clamp((dist − 6) / (48 − 6), 0, 1)`. Se oculta al soltar, cancelar, perder foco o pausar |
+| Tocar con el dedo (táctil) | El toque fija un destino en el mundo (coordenadas del punto tocado más `camX`, limitado a la zona jugable); el surfista camina hacia él aunque se levante el dedo y se detiene a menos de 16 px. Arrastrar el dedo actualiza el destino. Un toque nuevo sustituye el anterior; cuanto más cerca del surfista, más despacio camina (misma rampa `min(1, dist/70)`). Se dibuja un marcador circular en el destino mientras está pendiente. Se limpia al pausar, perder foco, terminar la partida o reiniciar |
 | `P` / `Esc` | Alterna pausa (solo desde `playing`/`paused`) |
 | `M` | Silencia / activa el sonido |
 | `Enter` / `Espacio` | Inicio o victoria → nuevo recorrido; derrota → reintentar misma semilla; pausa → continuar |
 | Botones | `btn-start`, `btn-win-again`, `btn-new` → `startNewRun`; `btn-resume` → `resumeGame`; `btn-retry` → `retryRun` (hacen `blur()` tras el clic); `btn-mute` alterna el silencio; `btn-pause` (visible en `.layout-mobile`) pausa si se está jugando |
-| Perder foco (`blur`) | Limpia teclas, puntero y joystick |
+| Perder foco (`blur`) | Limpia teclas, puntero y destino táctil |
 | Gira a vertical (táctil) | Si el puntero primario es grueso y `innerHeight > innerWidth`, se muestra `#rotate-hint` a pantalla completa y, si se estaba jugando, se auto-pausa |
 
 Las flechas y el espacio hacen `preventDefault`. Las teclas repetidas (`e.repeat`) solo se añaden
@@ -402,9 +402,9 @@ donde llega el surfista). Elementos:
   (`matchMedia('(pointer: coarse)')`, que añade `touch-device`) o la ventana es pequeña
   (`innerWidth <= 900` o `innerHeight <= 560`). `#stage` pasa a `position: fixed` a pantalla
   completa (`100dvh`), sin transformación; `#game` se centra con aspecto 16:9 (`contain`) fijando
-  `width/height/left/top` en `resize()`. HUD, joystick y pantallas usan píxeles CSS normales (no
+  `width/height/left/top` en `resize()`. HUD y pantallas usan píxeles CSS normales (no
   escalados). `html.is-portrait` (solo táctil y vertical) muestra `#rotate-hint`; `html.is-playing`
-  (lo alterna `showScreen(null)`) pone `touch-action: none` en `#stage` para que el joystick no
+  (lo alterna `showScreen(null)`) pone `touch-action: none` en `#stage` para que el toque no
   cancele el gesto; con pantallas visibles las tarjetas pueden hacer scroll (`touch-action: pan-y`,
   `overflow-y: auto`, `-webkit-overflow-scrolling: touch`).
 - `resize()` escucha `resize`, `orientationchange` (retardado 120 y 350 ms), `visualViewport.resize`
@@ -460,10 +460,11 @@ donde llega el surfista). Elementos:
 1. Si no está en pausa, `anim += dt`. Si `mode !== 'playing'`, salir.
 2. `playing = !game.finish`; si `playing`, `time += dt`; si `bannerTimer > 0`, decrecerlo y quitar la
    clase `show` del banner al agotarse.
-3. Entrada (solo si `playing`): teclas normalizadas (`WASD`/flechas) o, si no hay teclas, joystick
-   táctil (`pointer.mode === 'joystick'`) o arrastre de ratón (`pointer.down`, objetivo
-   `pointer.x + camX`, `pointer.y`; zona muerta 16 px; magnitud `min(1, dist/70)`). Si `shift` está
-   pulsada, el vector de entrada se multiplica por `SLOW_FACTOR = 0.5`.
+3. Entrada (solo si `playing`): teclas normalizadas (`WASD`/flechas) o, si no hay teclas, destino
+   táctil (`pointer.mode === 'touch'`, objetivo fijo en el mundo `pointer.tx`, `pointer.ty`) o
+   arrastre de ratón (`pointer.mode === 'drag'`, objetivo `pointer.x + camX`, `pointer.y`; zona
+   muerta 16 px; magnitud `min(1, dist/70)`). Si `shift` está pulsada, el vector de entrada se
+   multiplica por `SLOW_FACTOR = 0.5`.
 4. Movimiento: `vx, vy` tienden con `damp(..., 12, dt)` a la entrada `· SPEED` (292 px/s) o a 0 si
    `!playing` (damp 8). `x` se limita a `[56, GOAL_X + 40]`, `y` a `[PLAY_TOP, PLAY_BOTTOM]`.
 5. Animación del surfista: `moving = |v| > 22`; `walkPhase += dt·(4.4 + (|v|/SPEED)·8.2)`; orientación
@@ -504,8 +505,10 @@ donde llega el surfista). Elementos:
 1. `ctx.setTransform(renderSX, 0, 0, renderSY, …)`, limpiar; calcular desplazamiento aleatorio de sacudida
    (`±shake`, `±shake·0.7`) y trasladar.
 2. Fondo en espacio de pantalla (recibe `camX` y `anim` para el paralaje).
-3. Trasladar `-camX` al mundo. Dibujar huellas y decorado con descarte por viewport
-   (`x0 = camX − 120`, `x1 = camX + 1280 + 120`).
+3. Trasladar `-camX` al mundo. Si `pointer.mode === 'touch'`, no hay `finish` y el destino está a
+   más de 16 px del surfista, dibujar el marcador del destino (anillo crema pulsante de 16×9 px y
+   punto coral de radio 4 en `pointer.tx, pointer.ty`). Dibujar huellas y decorado con descarte por
+   viewport (`x0 = camX − 120`, `x1 = camX + 1280 + 120`).
 4. Construir `items` y ordenarlos por `y` de los pies (orden de profundidad):
    - tumbados (`y = o.y`); castillos (`castle`); cangrejos (`crab`, con `x = crabX(o)`);
    - palas: dos `p1`/`p2` y la pelota (`ballpos`, `y = ball.y`);
@@ -528,7 +531,7 @@ donde llega el surfista). Elementos:
 6. Volver al espacio de pantalla y, si `flash > 0.01`, pintar viñeta radial roja
    (`rgba(255,70,45, 0.45·flash)` en el borde).
 
-### HUD, banner, joystick y pantallas (DOM)
+### HUD, banner, entrada táctil y pantallas (DOM)
 
 - `updateHud(force)` con caché (`lives`, `collect`/`total`, texto de tiempo, progreso):
   - `#lives`: 3 `<span class="heart">♥</span>`, los perdidos con clase `lost`.
@@ -543,24 +546,23 @@ donde llega el surfista). Elementos:
   - `#btn-pause` (⏸): oculto en escritorio; visible en `.layout-mobile`; pausa la partida si
     `mode === 'playing'`.
 - `showScreen(name | null)`: alterna `.hidden` en `#screen-start`, `#screen-pause`, `#screen-win`,
-  `#screen-lose` y `html.is-playing`. `#hud`, `#hint`, `#zone-banner` y `#joystick` quedan debajo de
+  `#screen-lose` y `html.is-playing`. `#hud`, `#hint` y `#zone-banner` quedan debajo de
   `#overlay`; `#rotate-hint` queda por encima de todo.
 - Banner `#zone-banner`: `showZoneBanner(i)` (sin clase `danger`) escribe
   `<span class="zone-num">Zona N</span>Nombre`; `showChaserBanner()` añade la clase `danger` (fondo
   rojo) y escribe `<span class="zone-num">¡Aviso!</span>¡ONLY LOCALS! Corre y no pares`. Ambos
   reinician la animación CSS `zone-pop` (2,7 s) con la clase `show` y fijan `bannerTimer = 2.75`;
   `hideZoneBanner()` quita `show` y `danger` al reiniciar partida.
-- Joystick `#joystick` (`.joystick-ring` de 150 px y `#joystick-knob` de 56 px): en táctil se
-  posiciona en el punto de contacto en píxeles CSS de `#stage` (con `stagePos(ev)`, que tiene en
-  cuenta la escala de escritorio y el tamaño real en móvil); `moveJoystickKnob(dx, dy)` traslada el
-  knob como máximo 48 px; `hideJoystick()` lo oculta y centra el knob. Los listeners de puntero
-  (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) están en `#stage` (no en el canvas)
-  para que el joystick funcione también en las bandas laterales del lienzo 16:9 en móvil; los
-  `pointerdown` sobre botones se ignoran con `closest('button')`. `resetInput()` también lo oculta.
+- Control táctil: no hay joystick DOM. Los listeners de puntero (`pointerdown`, `pointermove`,
+  `pointerup`, `pointercancel`) están en `#stage` (no en el canvas) y usan `canvasPos(ev)` para
+  convertir el toque a coordenadas lógicas del lienzo 16:9; `touchTarget(ev)` clampa el punto al
+  canvas, le suma `camX` y lo limita a `[56, GOAL_X + 40] × [PLAY_TOP, PLAY_BOTTOM]`. El destino se
+  guarda en el mundo (`pointer.tx`, `pointer.ty`), así que no se desplaza al mover la cámara. Los
+  `pointerdown` sobre botones se ignoran con `closest('button')`. `resetInput()` limpia el destino.
 - Pantalla de inicio (`#screen-start`): logo `SURFLLAR`, texto de objetivo (menciona al surfista
   local), leyenda de 6 puntos (bañistas; palas con pelota; tumbados; perros corriendo, castillos y
   cangrejos; estrellas doradas; 3 vidas a lo ancho), línea de récords `#records`, controles
-  (`WASD`/flechas, `Mayús` despacio, `P` pausa, `M` sonido; ratón arrastrando o joystick táctil),
+  (`WASD`/flechas, `Mayús` despacio, `P` pausa, `M` sonido; ratón arrastrando o tocar el destino),
   botón `¡A caminar! ▶` (`#btn-start`) y nota de `Enter`/`Espacio`. En `.touch-device` los textos de
   teclado/ratón se sustituyen por los de táctil (`.desktop-only` / `.touch-only`), igual que en la
   pista `#hint` y en las notas de pausa, victoria y derrota. En móvil horizontal y poca altura
@@ -581,7 +583,7 @@ donde llega el surfista). Elementos:
 - `#hint`: píldora inferior «Muévete con WASD o ← ↑ ↓ → · Mayús despacio · P pausa».
 - `#hud` ya no lleva `aria-hidden` para que el botón de silencio sea accesible.
 
-## 10. Audio, récords, joystick y zonas (detalle)
+## 10. Audio, récords, control táctil y zonas (detalle)
 
 ### `js/audio.js` (`Surfllar.audio`)
 
@@ -611,20 +613,24 @@ donde llega el surfista). Elementos:
 - `updateRecordsUi()` pinta en `#records` «Tus récords · Mejor tiempo … · Menos golpes: … · ★ N»
   (oculto si no hay ningún récord) y se refresca al arrancar y tras cada victoria.
 
-### Joystick táctil y Mayús
+### Control táctil y Mayús
 
-- Constantes en `game.js`: `SLOW_FACTOR = 0.5`, `JOY_RADIUS = 48`, `JOY_DEADZONE = 6`.
-- Objeto `pointer = { down, x, y, mode, id, ox, oy, jx, jy }`. `mode` es `'joystick'` para
-  `pointerType === 'touch'`, `'drag'` para ratón/lápiz, `null` si no hay pulsación. Solo se atiende
-  un puntero a la vez (`pointer.id`); los eventos de otros punteros se ignoran.
-- El joystick táctil es flotante: nace en el punto donde se toca (`ox, oy` en píxeles CSS del
-  escenario vía `stagePos`), el knob se desplaza hasta 48 px CSS y la entrada resultante es
-  analógica (`jx, jy`, magnitud ≤ 1). El arrastre de ratón conserva el comportamiento anterior y
-  sigue usando coordenadas lógicas del canvas (`canvasPos`).
+- Constantes en `game.js`: `SLOW_FACTOR = 0.5`.
+- Objeto `pointer = { down, x, y, mode, id, tx, ty }`. `mode` es `'touch'` para
+  `pointerType === 'touch'` (destino en el mundo en `tx, ty`), `'drag'` para ratón/lápiz mientras
+  está pulsado (coordenadas lógicas del canvas en `x, y`) y `null` si no hay entrada. Solo se
+  atiende un puntero a la vez (`pointer.id`); los eventos de otros punteros se ignoran.
+- En táctil, `pointerdown` fija el destino con `touchTarget(ev)`, `pointermove` lo actualiza si se
+  arrastra el dedo y `pointerup`/`pointercancel` solo sueltan el puntero: el modo `'touch'` y el
+  destino siguen activos para que el surfista llegue aunque se levante el dedo. Un nuevo toque
+  sustituye el destino; `pointer.down` sigue indicando si hay un dedo apoyado.
+- El surfista camina hacia el destino con la misma rampa que el ratón: se para si la distancia es
+  ≤ 16 px y la velocidad crece con la distancia hasta 70 px (`mag = min(1, dist/70)`). El marcador
+  del destino se dibuja en el canvas (no es DOM).
 - `resetInput()` (usado en pausa, reanudar, fin de partida, `blur` y cambios de pantalla) limpia
-  `keys`, el puntero y oculta el joystick.
+  `keys` y el puntero, incluido el destino táctil.
 - `Shift` (cualquiera de los dos) se registra como `'shift'` en `keys` y multiplica por 0,5 el
-  vector de entrada, venga de teclado, ratón o joystick; la animación de paso se escala sola porque
+  vector de entrada, venga de teclado, ratón o toque; la animación de paso se escala sola porque
   depende de la velocidad real.
 
 ### Zonas temáticas
@@ -663,10 +669,11 @@ donde llega el surfista). Elementos:
 - **Diseño adaptable**: el escritorio no debe cambiar de aspecto al tocar estilos móviles; todo lo
   específico va bajo `.layout-mobile`, `.touch-device`, `.is-portrait` o `.is-playing`. Los textos
   exclusivos de teclado/ratón y de táctil se separan con `.desktop-only` / `.touch-only`. Los
-  listeners de puntero viven en `#stage` (no en `#game`) y el joystick táctil usa píxeles CSS del
-  escenario; el ratón sigue usando coordenadas lógicas del canvas. Si se cambia el backing del
-  canvas hay que mantener `renderSX`/`renderSY` y el `setTransform` del render. Cualquier botón nuevo
-  del HUD debe ser táctil (≥ 40 px) y quedar fuera del gesto del joystick (`closest('button')`).
+  listeners de puntero viven en `#stage` (no en `#game`) y tanto el toque como el ratón se
+  convierten a coordenadas lógicas del canvas con `canvasPos`; el destino táctil se guarda en
+  coordenadas del mundo. Si se cambia el backing del canvas hay que mantener `renderSX`/`renderSY` y
+  el `setTransform` del render. Cualquier botón nuevo del HUD debe ser táctil (≥ 40 px) y quedar
+  fuera del gesto táctil (`closest('button')`).
 - Los tamaños de colisión deben mantenerse alineados con el dibujo (tumbado 78×32 frente a toalla
   88×44; castillo 46×30; jugador radio 19; pelota radio 11; cangrejo radio 13; perro radio 20;
   local radio 18; surfista radio 17) y con `staticBlocks`/`isSolvable` si se cambian. Los obstáculos
@@ -692,7 +699,7 @@ donde llega el surfista). Elementos:
     `LOCAL_BASE_SPEED` (245), `LOCAL_RAMP_SPEED` (23), aceleración `damp(..., 4, dt)`, aparición en
     `camX − 70` y desfase vertical inicial ±60–100 px.
   - En `js/game.js`: `SPEED` (292), `SLOW_FACTOR` (0,5), `invuln` (1.8), radios de colisión,
-    `LIVES`, `delay` de fin, `JOY_RADIUS` y `JOY_DEADZONE`.
+    `LIVES`, `delay` de fin y la zona muerta de 16 px del objetivo.
 - Referencia medida tras las últimas iteraciones (no es un test del repo):
   - 500 semillas: 500 resolubles, 0 fallos; ~22,6 clusters, ~37,9 obstáculos, ~27,9 spawners y
     ~16,2 estrellas (15–17) por recorrido. Reparto aproximado de obstáculos en 500 semillas:
@@ -731,8 +738,9 @@ No hay suite de tests ni `package.json`; lo habitual al cambiar código:
      `render`, `updateHud`, `showScreen`, `keys`, `pointer`, `canvas`, `AUDIO`, etc.) y se avanza
      la simulación con llamadas síncronas a `update(1/60)` y `render()`. Los resultados se vuelcan
      en un `<pre id="debug">` para `--dump-dom`; los resultados de la última pasada: velocidad
-     normal 270 px en 1 s frente a 135 con `Mayús` (ratio 0,5), joystick táctil activo/oculto
-     correctamente con `mode: joystick`, arrastre de ratón con `mode: drag`, pausa/reanudación con
+     normal 270 px en 1 s frente a 135 con `Mayús` (ratio 0,5), toque con `mode: touch` fija el
+     destino en el mundo (x=500) y el surfista llega aunque se levante el dedo, sin deriva al parar,
+     arrastre de ratón con `mode: drag`, pausa/reanudación con
      `P`, silencio con `M` alternando icono 🔊/🔇 y persistencia de récords entre victorias;
      colisiones con castillo, cangrejo, perro y local dan `lives−1`, `invuln 1,8`, `bang`+`ring`, y
      tres golpes llevan a `lose`; el perro aparece al vencer `dogTimer` en `camX + W + 70`, avanza
@@ -748,15 +756,17 @@ No hay suite de tests ni `package.json`; lo habitual al cambiar código:
      un estilo que las desactiva y fuerza `#zone-banner.show` visible. Escenas capturadas: inicio con
      y sin récords, banner de zona, partida con castillo/cangrejo/estrella, perros corriendo con
      sus distintas paletas, surfista local persiguiendo con banner rojo y bocadillo «¡ONLY LOCALS!»,
-     joystick táctil y victoria con estadística de estrellas y línea de récord.
+     marcador de destino táctil y victoria con estadística de estrellas y línea de récord.
    - Comprobación móvil (página temporal con `matchMedia('(pointer: coarse)')` forzado a `matches:
      true` y `__dev`): en horizontal (`layout-mobile touch-device`), la tarjeta de inicio pasa a
      rejilla de dos columnas (880×255 dentro de 976×508, sin scroll), se ve el texto táctil, el
      canvas queda centrado 16:9 (`cssW 903 × cssH 508`, backing 903×508 con DPR 1) y `is-playing`
-     pone `touch-action: none`; un toque en la banda lateral izquierda (x=14) abre el joystick en
-     `#stage` (`mode: joystick`, `left: 14px`), mover 30 px da `jx≈0,571`, `translate(30px, 0px)` y
-     desplaza al surfista ~71 px en 0,5 s; soltar lo oculta; `#btn-pause` pausa y muestra
-     `#screen-pause`, `#btn-resume` reanuda; al pasar a vertical `resize()` auto-pausa, activa
+     pone `touch-action: none`; un toque en el canvas fija el destino en el mundo (`mode: touch`,
+     `tx=500, ty=500`), soltar no lo borra y el surfista camina hasta él (x=494 a los 5 s, `camX=59`,
+     distancia 5,9 px, sin deriva tras parar); un segundo toque sustituye el destino (con `camX=59`,
+     x lógica 200 → `tx=258,9`); el ratón mantiene `mode: drag` mientras pulsa y vuelve a `null` al
+     soltar; `#btn-pause` pausa y muestra `#screen-pause`, `#btn-resume` reanuda; al pasar a
+     vertical `resize()` auto-pausa, activa
      `is-portrait` y muestra `#rotate-hint` (`display: flex`). En vertical (`576×908`) la tarjeta de
      inicio mide 538×484 y cabe sin scroll; 0 errores JS. Edge headless impone anchos mínimos de
      ventana (~500 px), así que para capturas de móvil conviene usar ventanas algo mayores o tenerlo
@@ -773,14 +783,15 @@ No hay suite de tests ni `package.json`; lo habitual al cambiar código:
 
 Implementadas en las últimas iteraciones (antes listadas como pendientes): secciones con progresión
 temática (banner + marcas en la barra + pesos por tramo), coleccionables (estrellas doradas), sonido
-procedural con silencio, récords en `localStorage`, joystick táctil dedicado, caminar más despacio
+procedural con silencio, récords en `localStorage`, control táctil por toque (sustituyó al joystick),
+caminar más despacio
 con `Mayús` y nuevos tipos de obstáculo (castillo de arena y cangrejo). Después se añadieron el
 perro que cruza corriendo de vez en cuando y el surfista local que persigue al jugador desde un
 tercio del recorrido para subir un poco más la dificultad. Después se adaptó el diseño al dispositivo:
 modo pantalla completa en móvil/táctil y ventanas pequeñas, HUD compacto con botón de pausa, tarjetas
-y textos táctiles, rejilla de inicio en horizontal, joystick en píxeles CSS sobre todo el escenario,
-aviso para girar el móvil en vertical con auto-pausa y resolución de canvas ajustada al tamaño
-mostrado.
+y textos táctiles, rejilla de inicio en horizontal, control táctil tocando el punto al que caminar
+(con marcador de destino en el canvas), aviso para girar el móvil en vertical con auto-pausa y
+resolución de canvas ajustada al tamaño mostrado.
 
 Ideas abiertas para futuras iteraciones (no implementadas): fondos o decorado distintos por zona,
 más familias de obstáculos (sombrillas, cometas, puestos de socorro), comecocos o potenciadores,
