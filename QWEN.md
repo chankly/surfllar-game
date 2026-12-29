@@ -14,8 +14,9 @@ largas, barba y gafas de sol) que lo recibe con un bocadillo de bienvenida. Tien
 golpe quita una y da 1,8 s de invulnerabilidad. El recorrido se divide en tres zonas temáticas,
 tiene sonido procedural, récords guardados en el navegador y control táctil tocando el punto al que
 caminar. El diseño se adapta al dispositivo: en escritorio conserva el escenario 16:9 centrado y en
-móvil o ventanas pequeñas pasa a pantalla completa con HUD y tarjetas táctiles, botón de pausa y un
-aviso para girar el móvil si se juega en vertical.
+móvil o ventanas pequeñas pasa a pantalla completa con HUD y tarjetas táctiles, botón de pausa, una
+petición de pantalla completa nativa para ocultar la barra del navegador y un aviso para girar el
+móvil si se juega en vertical.
 
 ## 2. Ejecución y restricciones técnicas
 
@@ -32,8 +33,9 @@ aviso para girar el móvil si se juega en vertical.
 - La generación del nivel es determinista por semilla (`mulberry32`). No hay backend. La
   persistencia local usa `localStorage` con `try/catch` (si no está disponible, el juego funciona
   igual sin persistir).
-- `viewport-fit=cover` y safe-area insets para móviles con notch; sin bloqueo de orientación (si el
-  dispositivo táctil está en vertical se muestra una pista para girarlo y la partida se auto-pausa).
+- `viewport-fit=cover` y safe-area insets para móviles con notch; la orientación horizontal se
+  intenta bloquear dentro de la pantalla completa táctil y, si el dispositivo táctil sigue en
+  vertical, se muestra una pista para girarlo y la partida se auto-pausa.
 
 ## 3. Estructura de ficheros
 
@@ -45,7 +47,7 @@ aviso para girar el móvil si se juega en vertical.
 | `js/audio.js` | Sonido procedural con WebAudio (sin ficheros): clic, paso, recogida, golpe, cambio de zona, ladrido, grito del local, victoria y derrota. Silencio persistido y `AudioContext` creado en el primer gesto. |
 | `js/level.js` | Constantes del mundo (`CONFIG`, incluidos `DOG_RADIUS`, `LOCAL_RADIUS` y `LOCAL_TRIGGER_P`), zonas (`ZONES`, `zoneAt`), geometría de palas/triple/cangrejos, bloques estáticos (`staticBlocks`), generación procedural (`generateLevel`), coleccionables y comprobación de recorrido (`isSolvable`). |
 | `js/sprites.js` | Todas las funciones de dibujo: fondo con paralaje, decorado, huellas, surfista, bañistas, tumbados, jugadores de palas, pelota, castillo de arena, cangrejo, estrella dorada, perro corriendo, surfista local perseguidor con su bocadillo, contenedor, monitor de surf y bocadillo. |
-| `js/game.js` | Bucle `requestAnimationFrame`, estado de partida, detección de dispositivo y layout adaptable (`layout-mobile`, `touch-device`, `is-portrait`, `is-playing`), escalado/resolución del canvas, entrada (teclado, ratón y toque sobre `#stage`), botón de pausa, física/colisiones, perros que cruzan corriendo, surfista local perseguidor, recogida de estrellas, zonas, cámara, HUD, pantallas, efectos, récords en `localStorage`, sonido y render con ordenación por profundidad. |
+| `js/game.js` | Bucle `requestAnimationFrame`, estado de partida, detección de dispositivo y layout adaptable (`layout-mobile`, `touch-device`, `is-portrait`, `is-playing`), pantalla completa táctil y bloqueo de orientación, escalado/resolución del canvas, entrada (teclado, ratón y toque sobre `#stage`), botón de pausa, física/colisiones, perros que cruzan corriendo, surfista local perseguidor, recogida de estrellas, zonas, cámara, HUD, pantallas, efectos, récords en `localStorage`, sonido y render con ordenación por profundidad. |
 
 ## 4. Cómo se juega
 
@@ -110,6 +112,7 @@ aviso para girar el móvil si se juega en vertical.
 | `Enter` / `Espacio` | Inicio o victoria → nuevo recorrido; derrota → reintentar misma semilla; pausa → continuar |
 | Botones | `btn-start`, `btn-win-again`, `btn-new` → `startNewRun`; `btn-resume` → `resumeGame`; `btn-retry` → `retryRun` (hacen `blur()` tras el clic); `btn-mute` alterna el silencio; `btn-pause` (visible en `.layout-mobile`) pausa si se está jugando |
 | Perder foco (`blur`) | Limpia teclas, puntero y destino táctil |
+| Pantalla completa (táctil) | Al empezar, reintentar, reanudar o tocar la playa en `playing`, si el puntero primario es grueso y no hay elemento en pantalla completa, se pide `requestFullscreen({ navigationUI: 'hide' })` sobre `<html>` (con fallback `webkitRequestFullscreen`); al entrar se intenta bloquear la orientación horizontal y se recalcula el layout |
 | Gira a vertical (táctil) | Si el puntero primario es grueso y `innerHeight > innerWidth`, se muestra `#rotate-hint` a pantalla completa y, si se estaba jugando, se auto-pausa |
 
 Las flechas y el espacio hacen `preventDefault`. Las teclas repetidas (`e.repeat`) solo se añaden
@@ -409,6 +412,13 @@ donde llega el surfista). Elementos:
   `overflow-y: auto`, `-webkit-overflow-scrolling: touch`).
 - `resize()` escucha `resize`, `orientationchange` (retardado 120 y 350 ms), `visualViewport.resize`
   y cambios de `(pointer: coarse)`. Si se está jugando en táctil vertical, llama a `pauseGame()`.
+- Pantalla completa táctil: `requestGameFullscreen()` se llama desde `startNewRun()`, `retryRun()`,
+  `resumeGame()` y `pointerdown` sobre `#stage` en `playing` (siempre dentro de un gesto). Solo
+  actúa si `isCoarsePointer()` y no hay `fullscreenElement`; pide `requestFullscreen({ navigationUI:
+  'hide' })` sobre `document.documentElement` (fallback `webkitRequestFullscreen`) y traga rechazos
+  con `catch`. En `fullscreenchange`/`webkitfullscreenchange` se llama a `lockLandscape()`
+  (`screen.orientation.lock('landscape')` con `catch`) y a `resize()`, de modo que en móvil se
+  ocultan la barra del navegador y el sistema y se aprovecha toda la pantalla en horizontal.
 - Bucle: `requestAnimationFrame`; `dt = min((now − last)/1000, 1/30)`.
 
 ### Estado (`game`)
@@ -669,6 +679,8 @@ donde llega el surfista). Elementos:
 - **Diseño adaptable**: el escritorio no debe cambiar de aspecto al tocar estilos móviles; todo lo
   específico va bajo `.layout-mobile`, `.touch-device`, `.is-portrait` o `.is-playing`. Los textos
   exclusivos de teclado/ratón y de táctil se separan con `.desktop-only` / `.touch-only`. Los
+  petición de pantalla completa (`requestGameFullscreen`) debe hacerse dentro de un gesto del
+  usuario y con `catch`, y el bloqueo de orientación solo al entrar en pantalla completa. Los
   listeners de puntero viven en `#stage` (no en `#game`) y tanto el toque como el ratón se
   convierten a coordenadas lógicas del canvas con `canvasPos`; el destino táctil se guarda en
   coordenadas del mundo. Si se cambia el backing del canvas hay que mantener `renderSX`/`renderSY` y
@@ -765,8 +777,10 @@ No hay suite de tests ni `package.json`; lo habitual al cambiar código:
      `tx=500, ty=500`), soltar no lo borra y el surfista camina hasta él (x=494 a los 5 s, `camX=59`,
      distancia 5,9 px, sin deriva tras parar); un segundo toque sustituye el destino (con `camX=59`,
      x lógica 200 → `tx=258,9`); el ratón mantiene `mode: drag` mientras pulsa y vuelve a `null` al
-     soltar; `#btn-pause` pausa y muestra `#screen-pause`, `#btn-resume` reanuda; al pasar a
-     vertical `resize()` auto-pausa, activa
+     soltar; `#btn-pause` pausa y muestra `#screen-pause`, `#btn-resume` reanuda; `btn-start` pide
+     `requestFullscreen({ navigationUI: 'hide' })` una sola vez, `fullscreenchange` intenta
+     `screen.orientation.lock('landscape')`, un toque posterior no repite la petición y en escritorio
+     no se llama; al pasar a vertical `resize()` auto-pausa, activa
      `is-portrait` y muestra `#rotate-hint` (`display: flex`). En vertical (`576×908`) la tarjeta de
      inicio mide 538×484 y cabe sin scroll; 0 errores JS. Edge headless impone anchos mínimos de
      ventana (~500 px), así que para capturas de móvil conviene usar ventanas algo mayores o tenerlo
@@ -790,8 +804,9 @@ perro que cruza corriendo de vez en cuando y el surfista local que persigue al j
 tercio del recorrido para subir un poco más la dificultad. Después se adaptó el diseño al dispositivo:
 modo pantalla completa en móvil/táctil y ventanas pequeñas, HUD compacto con botón de pausa, tarjetas
 y textos táctiles, rejilla de inicio en horizontal, control táctil tocando el punto al que caminar
-(con marcador de destino en el canvas), aviso para girar el móvil en vertical con auto-pausa y
-resolución de canvas ajustada al tamaño mostrado.
+(con marcador de destino en el canvas), aviso para girar el móvil en vertical con auto-pausa,
+pantalla completa nativa en táctil con bloqueo de orientación horizontal y resolución de canvas
+ajustada al tamaño mostrado.
 
 Ideas abiertas para futuras iteraciones (no implementadas): fondos o decorado distintos por zona,
 más familias de obstáculos (sombrillas, cometas, puestos de socorro), comecocos o potenciadores,

@@ -286,6 +286,7 @@
   }
 
   function startNewRun() {
+    requestGameFullscreen();
     resetInput();
     newRun(randomSeed());
     game.mode = 'playing';
@@ -294,6 +295,7 @@
   }
 
   function retryRun() {
+    requestGameFullscreen();
     resetInput();
     newRun(game.seed);
     game.mode = 'playing';
@@ -310,6 +312,7 @@
 
   function resumeGame() {
     if (game.mode !== 'paused') return;
+    requestGameFullscreen();
     resetInput();
     game.mode = 'playing';
     showScreen(null);
@@ -434,6 +437,7 @@
   stage.addEventListener('pointerdown', (e) => {
     if (game.mode !== 'playing') return;
     if (e.target && e.target.closest && e.target.closest('button')) return;
+    requestGameFullscreen();
     AUDIO.unlock();
     if (pointer.down) return;
     pointer.down = true;
@@ -1081,6 +1085,44 @@
     render();
     requestAnimationFrame(frame);
   }
+
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function lockLandscape() {
+    const orientation = global.screen && global.screen.orientation;
+    if (!orientation || !orientation.lock) return;
+    try {
+      const result = orientation.lock('landscape');
+      if (result && result.catch) result.catch(() => { /* orientacion no bloqueable */ });
+    } catch (err) {
+      /* sin bloqueo de orientacion */
+    }
+  }
+
+  // En movil se pide pantalla completa dentro de un gesto para ocultar la barra del navegador.
+  function requestGameFullscreen() {
+    if (!isCoarsePointer() || fullscreenElement()) return;
+    const target = document.documentElement;
+    try {
+      if (target.requestFullscreen) {
+        const result = target.requestFullscreen({ navigationUI: 'hide' });
+        if (result && result.catch) result.catch(() => { /* denegado o sin soporte */ });
+      } else if (target.webkitRequestFullscreen) {
+        target.webkitRequestFullscreen();
+      }
+    } catch (err) {
+      /* sin pantalla completa nativa */
+    }
+  }
+
+  function onFullscreenChange() {
+    if (fullscreenElement() && isCoarsePointer()) lockLandscape();
+    resize();
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
   function resize() {
     const vw = global.innerWidth || W;
